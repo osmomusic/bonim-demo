@@ -1,0 +1,7 @@
+# בונים (Bonim)
+
+> Demo of a Hebrew contractor procurement portal: projects, units and tenant files, a flooring and tiling catalog, purchase requests, a finance dashboard, Gantt schedules and a project assistant. All data is fictional and stored only in the visitor's browser.
+
+## Pages
+
+- [Portal demo](index.html): single-page app, Hebrew (RTL) with an English toggle, light and dark themes
