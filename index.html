@@ -13,7 +13,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700&display=swap">
 <script>(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700&display=swap";window.__fonts=new Promise(function(r){l.onerror=r;l.onload=function(){try{Promise.all([document.fonts.load('400 16px "Noto Sans Hebrew"',"א"),document.fonts.load('700 16px "Noto Sans Hebrew"',"א"),document.fonts.load('600 16px "Outfit"',"1")]).then(r,r)}catch(e){r()}}});document.head.appendChild(l);setTimeout(function(){document.documentElement.classList.add("ready")},3500)})()</script>
-<style>html:not(.ready) body>*{display:none}</style>
+<script>try{if(sessionStorage.getItem("bonim-gate")==="ok")document.documentElement.classList.add("unlocked")}catch(e){}</script>
+<style>html:not(.ready) body>*:not(#gate){display:none}
+html:not(.unlocked) body>*:not(#gate){display:none!important}
+html.unlocked #gate{display:none}
+#gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;font-family:"Noto Sans Hebrew",system-ui,sans-serif;background:radial-gradient(60% 50% at 80% 10%,rgba(99,102,241,.28),transparent 70%),radial-gradient(50% 45% at 10% 90%,rgba(244,114,94,.22),transparent 70%),#f3f4fb;color:#141a33}
+@media (prefers-color-scheme:dark){#gate{background:radial-gradient(60% 50% at 80% 10%,rgba(99,102,241,.35),transparent 70%),radial-gradient(50% 45% at 10% 90%,rgba(244,114,94,.2),transparent 70%),#080b19;color:#e8ebf8}#gate .gc{background:rgba(20,26,52,.72);border-color:rgba(255,255,255,.1)}#gate input{background:rgba(8,11,25,.6);color:#e8ebf8;border-color:rgba(255,255,255,.14)}#gate .gs{color:#a3abc9}#gate .ge{color:#fb923c}}
+#gate .gc{width:min(380px,100%);background:rgba(255,255,255,.72);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.8);border-radius:22px;padding:30px 28px;box-shadow:0 24px 60px -20px rgba(30,27,75,.35)}
+#gate h1{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;margin:0 0 4px}
+#gate h1 i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#f4725e);display:inline-block}
+#gate .gs{color:#565e7e;font-size:14px;margin:0 0 20px}
+#gate label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+#gate input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:11px 13px;border-radius:12px;border:1px solid #d9dcec;background:#fff;color:#141a33;outline:none;transition:border-color .2s,box-shadow .2s}
+#gate input:focus{border-color:#6366f1;box-shadow:0 0 0 4px rgba(99,102,241,.18)}
+#gate button{width:100%;margin-top:20px;font:inherit;font-weight:700;font-size:15px;color:#fff;border:0;border-radius:12px;padding:12px;cursor:pointer;background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 10px 24px -10px rgba(79,70,229,.7);transition:transform .15s}
+#gate button:hover{transform:translateY(-1px)}
+#gate .ge{min-height:20px;margin:12px 0 0;font-size:13px;color:#b3400b;font-weight:600}
+#gate.shake .gc{animation:gshake .4s}
+@keyframes gshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){#gate.shake .gc{animation:none}}</style>
 <style>
 /* Layout: classic EBS self-service page — global header band, tabs + sub-tab bar, org line, titled page with search region, results table, page buttons top and bottom, link footer. Single committed light look. */
 :root{
@@ -1086,6 +1104,19 @@ html[lang=en] .fbars .fb,html[lang=en] .pmbar i,html[lang=en] .tbar i{transform-
 
 </head>
 <body>
+<div id="gate" role="main"><form class="gc" id="gateForm" novalidate>
+<h1><i aria-hidden="true"></i>בונים</h1>
+<p class="gs">פורטל רכש לקבלנים · כניסה להדגמה</p>
+<label for="gUser">שם משתמש</label><input id="gUser" name="username" autocomplete="username" required dir="ltr">
+<label for="gPass">סיסמה</label><input id="gPass" name="password" type="password" autocomplete="current-password" required dir="ltr">
+<button type="submit">כניסה</button>
+<p class="ge" id="gErr" role="alert"></p></form></div>
+<script>(function(){var f=document.getElementById("gateForm");if(!f)return;var H="31f014b53e5861c8b28a8707a1d6a2a2737ce2c22fd671884173498510a063f0";
+f.addEventListener("submit",async function(e){e.preventDefault();var u=document.getElementById("gUser").value.trim(),p=document.getElementById("gPass").value,er=document.getElementById("gErr");
+var ok=false;try{var d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(u+":"+p));ok=Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,"0")}).join("")===H;}catch(x){}
+if(ok){try{sessionStorage.setItem("bonim-gate","ok")}catch(x){}document.documentElement.classList.add("unlocked");window.dispatchEvent(new Event("resize"));window.scrollTo(0,0);}
+else{er.textContent="שם המשתמש או הסיסמה שגויים";var g=document.getElementById("gate");g.classList.remove("shake");void g.offsetWidth;g.classList.add("shake");var pw=document.getElementById("gPass");pw.value="";pw.focus();}});
+if(!document.documentElement.classList.contains("unlocked"))setTimeout(function(){var i=document.getElementById("gUser");i&&i.focus()},50);})();</script>
 <nav class="rail" id="rail" aria-label="ניווט מהיר">
   <a class="rlogo" id="railHome0" href="#home" aria-label="בית">ב</a>
   <a id="railHome" href="#home" title="בית" aria-label="בית"><svg class="i"><use href="#ic-home"/></svg></a>
