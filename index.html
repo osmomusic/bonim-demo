@@ -1267,6 +1267,10 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:10px}
 
 @media (max-width:760px){
   :root{--shell-pad:0px}
+  body:not(.locked){padding:0!important}
+  .rail{display:none!important}
+  .op-title>div:first-child{flex:1 1 100%}
+  body:not(.locked)>header.top,body:not(.locked)>.ebs-foot{border-radius:0!important}
   html[dir] body:not(.locked)>header.top,html[dir] .rail,html[dir] body:not(.locked)>.ebs-foot{border-radius:0}
 }
 @media print{.rail{display:none}body:not(.locked){padding:0}}
@@ -1276,6 +1280,11 @@ body:not(.locked){display:flex;flex-direction:column;min-height:100vh;min-height
 body:not(.locked)>main{flex:1 0 auto}
 body:not(.locked)>header.top,body:not(.locked)>.orgline,body:not(.locked)>main,body:not(.locked)>.ebs-foot{background-color:var(--bg);margin-block:0}
 body:not(.locked)>.orgline{padding-block:10px 0}
+
+.facts{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.fact span{color:var(--muted)}
+
+.toast{top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom,0px));text-align:center;border-radius:999px}
 </style>
 
 </head>
@@ -2055,7 +2064,7 @@ const sysName=(cat,id)=>(SYSTEMS[cat].find(s=>s[0]===id)||[,id])[1];
 const icon=(n,cls="")=>`<svg class="i ${cls}"><use href="#ic-${n}"/></svg>`;
 const stPill=(s)=>`<span class="status st-${s}">${REQ_STATUS[s]}</span>`;
 const strip=(txt,kind="info")=>`<div class="strip ${kind}" role="${kind==="warn"?"alert":"note"}">${icon("info")}<div><b class="t">${kind==="warn"?"אזהרה":"מידע"}</b>${txt}</div></div>`;
-function toast(msg){document.querySelectorAll(".toast").forEach(t=>t.remove());const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600);}
+function toast(msg){document.querySelectorAll(".toast").forEach(t=>t.remove());const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=String(msg).replace(/[A-Za-z][A-Za-z0-9_.\-]*/g,m=>"\u2066"+m.replace(/-/g,"\u2011")+"\u2069");document.body.appendChild(t);setTimeout(()=>t.remove(),2600);}
 let ui={lq:"",lcat:"",llvl:"",lrange:"7d",uq:"",urole:"",usrc:"",ustat:"",aud:"",sortKey:"date",sortDir:"desc",rproj:"",moreSearch:false,role:"contractor",project:"p1",unit:"p1-5",q:"",brand:"",cat:"",rq:"",rstatus:"all",rcontr:"",aq:"",intTab:"map",mapCat:"erp",expEnt:"orders",expFmt:"json",sel:{},navCollapsed:false,gq:""};
 try{const r=localStorage.getItem(KEY+"-ui");if(r)Object.assign(ui,JSON.parse(r),{sel:{},gq:""});const sv=localStorage.getItem(KEY+"-search");if(sv)Object.assign(ui,JSON.parse(sv));}catch(e){}
 const saveUi=()=>{try{localStorage.setItem(KEY+"-ui",JSON.stringify({role:ui.role,navCollapsed:ui.navCollapsed}));}catch(e){}};
@@ -2732,7 +2741,8 @@ a{color:inherit;text-decoration:none}.page{padding:0}</style>`;
   return wrapDoc(`הדפסת מסך: ${title}`,docHead(title,"",today(),filt.length?`<small>${esc(filt.join(" · "))}</small>`:"")+`<div class="page">${view.innerHTML}</div>`,{head});
 }
 let DL=null;
-const getDL=async()=>{if(DL)return DL;try{if(window.claude?.use)DL=await window.claude.use("downloads");}catch(_){DL=null;}return DL;};
+const BROWSER_DL={save:async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data],{type:/\.csv$/i.test(filename)?"text/csv;charset=utf-8":/\.html?$/i.test(filename)?"text/html;charset=utf-8":"application/octet-stream"});const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=filename;a.rel="noopener";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
+const getDL=async()=>{if(DL)return DL;try{if(window.claude?.use)DL=await window.claude.use("downloads");}catch(_){DL=null;}if(!DL&&!window.claude)DL=BROWSER_DL;return DL;};
 getDL();
 function printDlg(title,html,filename,waText){
   logEvent("docs","info","הפקת מסמך להדפסה",String(title).replace(/<[^>]*>/g,""),"אפליקציה");save();
@@ -2742,7 +2752,7 @@ function printDlg(title,html,filename,waText){
   SHARE_JOB={title,html:()=>html,filename};
   $("#prnPdf").onclick=e=>downloadPdf(title,html,filename,e.currentTarget);
   $("#prnWa").onclick=()=>waDlg(title,waText||screenText(title));
-  $("#prevFrame").srcdoc=html;
+  $("#prevFrame").srcdoc=String(html).replace(/<script\b[\s\S]*?<\/script>/gi,"").replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,"");
   const btn=$("#prnSave");
   getDL().then(dl=>{if(!dl&&document.body.contains(btn)){btn.disabled=true;$("#prnNote").textContent="הורדת קבצים לא זמינה בתצוגה הזו. פתח את הדמו ב-claude.ai כדי להוריד ולהדפיס.";}});
   btn.onclick=async()=>{const dl=await getDL();if(!dl)return;
@@ -2930,7 +2940,24 @@ function renderBotLog(){
 function botToggle(open){
   const pnl=$("#botPanel"),fab=$("#botFab");open=open??pnl.hidden;
   pnl.hidden=!open;fab.setAttribute("aria-expanded",String(open));
-  if(open){$("#botFoot").textContent=`בדמו: Claude דרך claude.ai, על חשבון המכסה שלך. במערכת האמיתית: ${AI_PROVIDERS[aiCfg().provider].label}, דרך השרת.`;renderBotLog();setTimeout(()=>$("#botInput")?.focus(),30);}
+  if(open){$("#botFoot").textContent=window.claude?`בדמו: Claude דרך claude.ai, על חשבון המכסה שלך. במערכת האמיתית: ${AI_PROVIDERS[aiCfg().provider].label}, דרך השרת.`:`באתר הזה העוזר עונה מהמנוע המקומי, מתוך נתוני ההדגמה. במערכת האמיתית: ${AI_PROVIDERS[aiCfg().provider].label}, דרך השרת.`;renderBotLog();setTimeout(()=>$("#botInput")?.focus(),30);}
+}
+function botLocal(q){
+  const t=String(q).toLowerCase(),words=t.split(/[\s,.?!:;"'()\/]+/).filter(w=>w.length>=2&&!/^(של|את|על|יש|מה|כמה|איזה|אילו|לי|זה|עם|או|גם|אני|האם|בבקשה|תן|תראה)$/.test(w));
+  if(/בקש|הזמנ|ממתינ|אישור|אושר|נדח|ספק/.test(t)){
+    const by={};for(const r of S.requests)(by[r.status]=by[r.status]||[]).push(r.id);
+    const parts=Object.entries(by).map(([k,v])=>`${REQ_STATUS[k]||k}: ${v.length} (${v.join(", ")})`);
+    return parts.length?`יש ${S.requests.length} בקשות רכש. ${parts.join(" · ")}. אפשר לפתוח כל בקשה במסך "בקשות רכש".`:"אין כרגע בקשות רכש.";
+  }
+  const GEN=/^(אריח|אריחים|פורצלן|ריצוף|חיפוי|מוצר|מוצרים|קטלוג|במראה|מסדרת|בגוון|דגם|מחיר)$/;const kw=words.filter(w=>!GEN.test(w));
+  let prods=S.catalog.filter(p=>p.active!==false).map(p=>{const hay=[p.name,p.brand,p.series,p.cat,p.colorName,p.origin,p.finish,p.size,p.sku].join(" ").toLowerCase();return [p,kw.filter(w=>hay.includes(w)).length];}).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(prods.length)prods=prods.filter(x=>x[1]===prods[0][1]);
+  if(prods.length&&/אריח|ריצוף|חיפוי|קרמיק|פורצלן|מוצר|קטלוג|מחיר|דגם|גוון|שיש|עץ|בטון|מט|מבריק|\d+\/\d+/.test(t)||prods.length&&prods[0][1]>=2){
+    const top=prods.slice(0,5).map(([p])=>`${p.name} (${[p.brand,p.size?p.size+' ס"מ':"",p.finish].filter(Boolean).join(", ")}) · ${ils(p.price)} ל${p.unit||'מ"ר'}`);
+    return `מצאתי ${prods.length} מוצרים מתאימים בקטלוג${prods.length>5?", הנה 5 הראשונים":""}: ${top.join("; ")}.`;
+  }
+  if(/קטלוג|מוצר|אריח/.test(t))return `בקטלוג יש ${S.catalog.filter(p=>p.active!==false).length} מוצרים פעילים. אפשר לשאול על סדרה, גוון, מידה או מותג.`;
+  try{return pmAnalyze(q).text;}catch(_){return "אפשר לשאול על פרויקטים, תקציב ורווח, לוחות זמנים, בקשות רכש או מוצרים בקטלוג.";}
 }
 async function botSend(text){
   text=String(text||"").trim();if(!text||BOT.busy)return;
@@ -2938,7 +2965,7 @@ async function botSend(text){
   if(detectAttack(text))scanInput("הודעה לעוזר",text);
   logEvent("assistant","info","שאלה לעוזר",`"${logSample(text)}"`,"עוזר");
   const fn=await getSample();
-  if(!fn){BOT.msgs.push({role:"user",content:text},{role:"assistant",content:"העוזר לא זמין בתצוגה הזו. פתח את הדמו ב-claude.ai כדי להשתמש בו.",error:true});return renderBotLog();}
+  if(!fn){BOT.msgs.push({role:"user",content:text},{role:"assistant",content:botLocal(text)});return renderBotLog();}
   BOT.msgs.push({role:"user",content:text});
   const a={role:"assistant",content:"",pending:true};BOT.msgs.push(a);
   BOT.busy=true;BOT.ctl=new AbortController();renderBotLog();
@@ -2963,7 +2990,7 @@ async function botSend(text){
     a.pending=false;BOT.busy=false;BOT.ctl=null;const s=$("#botStatus");if(s)s.hidden=true;renderBotLog();
   }
 }
-getSample().then(fn=>{if(fn){$("#botFab").hidden=false;}});
+getSample().then(fn=>{if(fn||!window.claude){$("#botFab").hidden=false;}});
 
 /* ===== system status (monitoring) ===== */
 const SYS_DEFAULT={thresholds:{cpu:[75,90],mem:[80,90],disk:[80,90]},acks:{},notify:{email:"it-ops@bonim.example",teams:"",minLevel:"warning"}};
@@ -3737,7 +3764,7 @@ function pmAnalyze(q){
   const has=re=>re.test(q);
   const CAT_RE={labor:/עבודה|שכר|עובדים|כוח אדם|פועלים/,materials:/חומר/,subs:/קבלני? משנה/,procurement:/רכש|הזמנות|הפורטל/,unforeseen:/בלתי צפוי|לא צפוי|לא מתוכנ|הפתעות|בלת"מ/,overhead:/תקורה|תכנון|פיקוח|מימון/};
   const catHit=FIN_CATS.find(([k])=>CAT_RE[k].test(q));
-  const intent=has(/עיכוב|מעוכב|מאחר|איחור|לוח זמנים|לו"ז|לו״ז|גאנט|מסירה|מתי|אבן דרך|אבני דרך|נתיב קריטי/)?"schedule":has(/חורג|חריג|מעל ה?תקציב|חריגה|תקציב/)?"budget":has(/רווח|הרווח|מרוויח|רווחי|שולי|מרווח/)?"profit":has(/עלות|עלה|הוצאות|הוצאנו|הוצאתי|הוצא|עלויות/)?"cost":has(/הכנס|מכיר|תקבול/)?"revenue":has(/התקדמ|מצב|סטטוס|מתי|מסירה|איפה עומד/)?"status":has(/השווה|השוואה|דירוג|הכי|טוב ביותר|גרוע/)?"rank":one?"overview":"portfolio";
+  const intent=has(/עיכוב|מעוכב|מאחר|איחור|לוח זמנים|לו"ז|לו״ז|גאנט|מסירה|(?<![\u05D0-\u05EA])מתי(?![\u05D0-\u05EA])|אבן דרך|אבני דרך|נתיב קריטי/)?"schedule":has(/חורג|חריג|מעל ה?תקציב|חריגה|תקציב/)?"budget":has(/רווח|הרווח|מרוויח|רווחי|שולי|מרווח/)?"profit":has(/עלות|עלה|הוצאות|הוצאנו|הוצאתי|הוצא|עלויות/)?"cost":has(/הכנס|מכיר|תקבול/)?"revenue":has(/התקדמ|מצב|סטטוס|(?<![\u05D0-\u05EA])מתי(?![\u05D0-\u05EA])|מסירה|איפה עומד/)?"status":has(/השווה|השוואה|דירוג|הכי|טוב ביותר|גרוע/)?"rank":one?"overview":"portfolio";
   if(!list.length)return {text:"אין פרויקטים עם נתוני תקציב בחשבון שלך."};
   if(hit.length>1&&!one&&intent!=="budget"&&intent!=="rank"){
     return {text:`מצאתי ${hit.length} פרויקטים שמתאימים לשאלה: ${hit.map(p=>`${p.name} (${p.address}, ${p.city})`).join("; ")}. הנה ההשוואה ביניהם.`,card:pmRankCard(hit.map(finOf),"profit")};
